@@ -19,7 +19,17 @@ struct tower {
     int top;
 };
 
-/** Display the towers */
+/**
+ * @brief Display the towers
+ * @details Prints the discs of F, then U, then T (bottom disc first). It only
+ * reads the towers and never changes them.
+ * @pre F, T and U point to valid towers (each one is dereferenced).
+ * @pre 0 <= top <= 10 for every tower, because values[] holds 10 discs. Other
+ * values are not supported: a top above 10 reads past the end of values[].
+ * @param F tower printed first
+ * @param T tower printed last
+ * @param U tower printed second
+ */
 void show(const struct tower *const F, const struct tower *const T,
           const struct tower *const U) {
     std::cout << "\n\n\tF : ";
