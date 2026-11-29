@@ -26,6 +26,7 @@
 #define _USE_MATH_DEFINES  //< required for MS Visual C++
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
@@ -578,6 +579,34 @@ double get_clock_diff(clock_t start_t, clock_t end_t) {
     return static_cast<double>(end_t - start_t) / CLOCKS_PER_SEC;
 }
 
+/**
+ * @brief Repeatability tests for _random(). std::rand() is global state, so
+ * every run of the ordinary input starts from the same std::srand() seed.
+ * @returns none
+ */
+void test_random() {
+    // smallest valid input: a == b, so (b - a) is 0 and the result is a,
+    // whatever std::rand() returns
+    assert(_random(0, 0) == 0);
+    assert(_random(5, 5) == 5);
+
+    // ordinary input, as used by test1(): _random(-10, 10)
+    std::srand(1);
+    const double first = _random(-10, 10);
+    std::srand(1);  // fresh state: same seed again
+    const double second = _random(-10, 10);
+    std::srand(1);
+    _random(0, 1);  // another valid input first...
+    std::srand(1);  // ...then a fresh state again
+    const double after_other = _random(-10, 10);
+    assert(second == first);
+    assert(after_other == first);
+    // the result is -10 + 0.2 * k for a whole number k from 0 to 99
+    const double k = (first + 10) / 0.2;
+    assert(k >= 0 && k <= 99 + 1e-9 && std::abs(k - std::round(k)) < 1e-9);
+    std::cout << "_random(-10, 10) after srand(1) = " << first << "\n";
+}
+
 /** Main function */
 int main() {
 #ifdef _OPENMP
@@ -585,6 +614,8 @@ int main() {
 #else
     std::cout << "NOT using OpenMP based parallelization\n";
 #endif
+
+    test_random();  // run before the clock-based seed below
 
     std::srand(std::time(nullptr));
 
